@@ -4,7 +4,7 @@ import { fetchQuiz } from '@/lib/action/quiz.action';
 import { hasTakenQuiz } from '@/lib/action/user.action';
 import { getCurrentUser } from '@/lib/auth';
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import QuizError from '@/components/quiz/QuizError';
 import {
   BookOpen,
@@ -17,6 +17,12 @@ import type { Metadata } from 'next';
 
 export const dynamic = 'force-dynamic';
 
+function loadQuiz(id: string) {
+    // Reject malformed ObjectIds before Mongoose tries to cast them.
+    if (!/^[a-f0-9]{24}$/i.test(id)) return null;
+    return fetchQuiz({ id });
+}
+
 export async function generateMetadata({
     params,
 }: {
@@ -24,7 +30,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
     const { id } = await params;
     try {
-        const quiz = await fetchQuiz({ id });
+        const quiz = await loadQuiz(id);
         if (!quiz) {
             return {
                 title: 'Quiz Not Found',
@@ -44,9 +50,11 @@ export async function generateMetadata({
 
 const page = async ({ params }: { params: Promise<{ username: string; id: string }> }) => {
     const { username, id } = await params;
-    const data = await fetchQuiz({ id });
     const user = await getCurrentUser();
     if (!user) redirect(`/login?redirect=/${username}/${id}`);
+
+    const data = await loadQuiz(id);
+    if (!data) notFound();
 
     const takenQuiz = await hasTakenQuiz({
         userId: user._id,
@@ -137,6 +145,10 @@ const page = async ({ params }: { params: Promise<{ username: string; id: string
                                 <QuizError error="You have already taken this quiz. You can't retake it." />
                             ) : data.visibility === "private" ? (
                                 <QuizError error="OOPS! It's a Private Quiz. You can't take it." />
+                            ) : questionsCount === 0 ? (
+                                <p className="py-8 text-center text-sm text-[#6e6f7a]">
+                                    This quiz has no questions yet. Please check back later.
+                                </p>
                             ) : (
                                 <QuizCard data={data.questions} userId={user._id} quizId={data._id} />
                             )}
