@@ -9,7 +9,6 @@ import {
   CheckCircle2,
   XCircle,
   PartyPopper,
-  Quote,
 } from "lucide-react";
 
 interface Question {
@@ -25,9 +24,13 @@ interface Question {
 const QuizCard = ({ data, userId, quizId }: Question) => {
   const [index, setIndex] = useState<number>(0);
   const question = data[index];
-  const [selectedAns, setSelectedAns] = useState<number | null>(null);
-  const [lock, setLock] = useState(false);
-  const [count, setCount] = useState(0);
+  const [answers, setAnswers] = useState<number[]>([]);
+  const selectedAns = answers[index] ?? null;
+  const lock = selectedAns !== null;
+  const missed = answers.flatMap((answer, i) =>
+    answer === data[i].ans - 1 ? [] : [i]
+  );
+  const count = answers.length - missed.length;
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
   const answered = index + (lock ? 1 : 0);
@@ -35,11 +38,7 @@ const QuizCard = ({ data, userId, quizId }: Question) => {
 
   const handleClick = (optIndex: number) => {
     if (lock) return;
-    setLock(true);
-    setSelectedAns(optIndex);
-    if (question.ans - 1 === optIndex) {
-      setCount((prev) => prev + 1);
-    }
+    setAnswers((previous) => [...previous, optIndex]);
   };
 
   const handleNext = async () => {
@@ -60,8 +59,6 @@ const QuizCard = ({ data, userId, quizId }: Question) => {
       return;
     }
     setIndex(index + 1);
-    setLock(false);
-    setSelectedAns(null);
   };
 
   const getOptionStyle = (optIndex: number) => {
@@ -172,16 +169,25 @@ const QuizCard = ({ data, userId, quizId }: Question) => {
           )}
         </div>
 
-        {/* Inspirational Quote */}
-        <div className="mx-auto max-w-xs px-5 py-4 rounded-2xl bg-[#faf9fc] border border-[#e8e8e5]">
-          <Quote className="w-4 h-4 text-[#c5bfdb] mx-auto mb-2" />
-          <p className="text-[11px] text-[#666874] leading-5 italic">
-            &ldquo;Education is the most powerful weapon which you can use to change the world.&rdquo;
-          </p>
-          <p className="text-[10px] text-[#8e909a] font-semibold mt-2">
-            — Nelson Mandela
-          </p>
-        </div>
+        {missed.length > 0 && (
+          <details className="rounded-2xl border border-[#e8e8e5] bg-[#faf9fc] p-4 text-left text-sm">
+            <summary className="cursor-pointer font-semibold text-[#353640]">
+              Review missed questions ({missed.length})
+            </summary>
+            <ul className="mt-3 space-y-4 break-words">
+              {missed.map((i) => {
+                const { question, options, ans } = data[i];
+                return (
+                  <li key={i}>
+                    <p className="font-semibold">{i + 1}. {question}</p>
+                    <p className="mt-1 text-[#666874]">Your answer: {options[answers[i]]}</p>
+                    <p className="text-[#386443]">Correct answer: {options[ans - 1]}</p>
+                  </li>
+                );
+              })}
+            </ul>
+          </details>
+        )}
       </div>
     );
   }
