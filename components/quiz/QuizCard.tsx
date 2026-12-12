@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
 import { updateTakens } from "@/lib/action/user.action";
 import {
   ChevronRight,
@@ -24,17 +24,14 @@ interface Question {
 
 const QuizCard = ({ data, userId, quizId }: Question) => {
   const [index, setIndex] = useState<number>(0);
-  const [question, setQuestion] = useState<any>(data[index]);
+  const question = data[index];
   const [selectedAns, setSelectedAns] = useState<number | null>(null);
   const [lock, setLock] = useState(false);
   const [count, setCount] = useState(0);
-  const [finish, setFinish] = useState(false);
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
-  const progress = data.length > 0 ? ((index + 1) / data.length) * 100 : 0;
-
-  useEffect(() => {
-    setQuestion(data[index]);
-  }, [index, data]);
+  const answered = index + (lock ? 1 : 0);
+  const progress = data.length > 0 ? (answered / data.length) * 100 : 0;
 
   const handleClick = (optIndex: number) => {
     if (lock) return;
@@ -45,25 +42,21 @@ const QuizCard = ({ data, userId, quizId }: Question) => {
     }
   };
 
-  const updateTaken = async () => {
-    const res = await updateTakens({
-      userId,
-      quizId,
-      total: data.length,
-      obtained: count,
-    });
-    if (res === "ok") {
-      console.log("Data stored to database");
-    } else {
-      console.log("Error saving");
-    }
-  };
-
   const handleNext = async () => {
-    if (!lock) return;
+    if (!lock || saveState !== "idle") return;
     if (index === data.length - 1) {
-      setFinish(true);
-      await updateTaken();
+      setSaveState("saving");
+      try {
+        const result = await updateTakens({
+          userId,
+          quizId,
+          total: data.length,
+          obtained: count,
+        });
+        setSaveState(result === "ok" ? "saved" : "error");
+      } catch {
+        setSaveState("error");
+      }
       return;
     }
     setIndex(index + 1);
@@ -105,7 +98,7 @@ const QuizCard = ({ data, userId, quizId }: Question) => {
 
   const percentage = data.length > 0 ? Math.round((count / data.length) * 100) : 0;
 
-  if (finish) {
+  if (saveState !== "idle") {
     return (
       <div className="py-4 space-y-6 text-center">
         {/* Celebration Header */}
@@ -119,8 +112,10 @@ const QuizCard = ({ data, userId, quizId }: Question) => {
           <h3 className="font-display text-xl font-extrabold text-[#2f313c]">
             Quiz Completed!
           </h3>
-          <p className="text-xs text-[#82838c] mt-1">
-            Here&apos;s how you did
+          <p role="status" className="text-xs text-[#82838c] mt-1">
+              {saveState === "saving" && "Saving your score…"}
+              {saveState === "saved" && "Score saved"}
+              {saveState === "error" && "Couldn’t confirm your score was saved. Check your quiz history."}
           </p>
         </div>
 
@@ -199,7 +194,7 @@ const QuizCard = ({ data, userId, quizId }: Question) => {
           Question {index + 1} of {data.length}
         </span>
         <span className="text-[11px] font-semibold text-[#8279a9]">
-          {Math.round(progress)}%
+          {Math.round(progress)}% answered
         </span>
       </div>
 
