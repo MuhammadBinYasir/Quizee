@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
 import { updateTakens } from "@/lib/action/user.action";
 import {
   ChevronRight,
@@ -9,7 +9,6 @@ import {
   CheckCircle2,
   XCircle,
   PartyPopper,
-  Quote,
 } from "lucide-react";
 
 interface Question {
@@ -24,51 +23,42 @@ interface Question {
 
 const QuizCard = ({ data, userId, quizId }: Question) => {
   const [index, setIndex] = useState<number>(0);
-  const [question, setQuestion] = useState<any>(data[index]);
-  const [selectedAns, setSelectedAns] = useState<number | null>(null);
-  const [lock, setLock] = useState(false);
-  const [count, setCount] = useState(0);
-  const [finish, setFinish] = useState(false);
+  const question = data[index];
+  const [answers, setAnswers] = useState<number[]>([]);
+  const selectedAns = answers[index] ?? null;
+  const lock = selectedAns !== null;
+  const missed = answers.flatMap((answer, i) =>
+    answer === data[i].ans - 1 ? [] : [i]
+  );
+  const count = answers.length - missed.length;
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
-  const progress = data.length > 0 ? ((index + 1) / data.length) * 100 : 0;
-
-  useEffect(() => {
-    setQuestion(data[index]);
-  }, [index, data]);
+  const answered = index + (lock ? 1 : 0);
+  const progress = data.length > 0 ? (answered / data.length) * 100 : 0;
 
   const handleClick = (optIndex: number) => {
     if (lock) return;
-    setLock(true);
-    setSelectedAns(optIndex);
-    if (question.ans - 1 === optIndex) {
-      setCount((prev) => prev + 1);
-    }
-  };
-
-  const updateTaken = async () => {
-    const res = await updateTakens({
-      userId,
-      quizId,
-      total: data.length,
-      obtained: count,
-    });
-    if (res === "ok") {
-      console.log("Data stored to database");
-    } else {
-      console.log("Error saving");
-    }
+    setAnswers((previous) => [...previous, optIndex]);
   };
 
   const handleNext = async () => {
-    if (!lock) return;
+    if (!lock || saveState !== "idle") return;
     if (index === data.length - 1) {
-      setFinish(true);
-      await updateTaken();
+      setSaveState("saving");
+      try {
+        const result = await updateTakens({
+          userId,
+          quizId,
+          total: data.length,
+          obtained: count,
+        });
+        setSaveState(result === "ok" ? "saved" : "error");
+      } catch {
+        setSaveState("error");
+      }
       return;
     }
     setIndex(index + 1);
-    setLock(false);
-    setSelectedAns(null);
   };
 
   const getOptionStyle = (optIndex: number) => {
@@ -105,7 +95,7 @@ const QuizCard = ({ data, userId, quizId }: Question) => {
 
   const percentage = data.length > 0 ? Math.round((count / data.length) * 100) : 0;
 
-  if (finish) {
+  if (saveState !== "idle") {
     return (
       <div className="py-4 space-y-6 text-center">
         {/* Celebration Header */}
@@ -119,8 +109,10 @@ const QuizCard = ({ data, userId, quizId }: Question) => {
           <h3 className="font-display text-xl font-extrabold text-[#2f313c]">
             Quiz Completed!
           </h3>
-          <p className="text-xs text-[#82838c] mt-1">
-            Here&apos;s how you did
+          <p role="status" className="text-xs text-[#82838c] mt-1">
+              {saveState === "saving" && "Saving your score…"}
+              {saveState === "saved" && "Score saved"}
+              {saveState === "error" && "Couldn’t confirm your score was saved. Check your quiz history."}
           </p>
         </div>
 
@@ -177,16 +169,25 @@ const QuizCard = ({ data, userId, quizId }: Question) => {
           )}
         </div>
 
-        {/* Inspirational Quote */}
-        <div className="mx-auto max-w-xs px-5 py-4 rounded-2xl bg-[#faf9fc] border border-[#e8e8e5]">
-          <Quote className="w-4 h-4 text-[#c5bfdb] mx-auto mb-2" />
-          <p className="text-[11px] text-[#666874] leading-5 italic">
-            &ldquo;Education is the most powerful weapon which you can use to change the world.&rdquo;
-          </p>
-          <p className="text-[10px] text-[#8e909a] font-semibold mt-2">
-            — Nelson Mandela
-          </p>
-        </div>
+        {missed.length > 0 && (
+          <details className="rounded-2xl border border-[#e8e8e5] bg-[#faf9fc] p-4 text-left text-sm">
+            <summary className="cursor-pointer font-semibold text-[#353640]">
+              Review missed questions ({missed.length})
+            </summary>
+            <ul className="mt-3 space-y-4 break-words">
+              {missed.map((i) => {
+                const { question, options, ans } = data[i];
+                return (
+                  <li key={i}>
+                    <p className="font-semibold">{i + 1}. {question}</p>
+                    <p className="mt-1 text-[#666874]">Your answer: {options[answers[i]]}</p>
+                    <p className="text-[#386443]">Correct answer: {options[ans - 1]}</p>
+                  </li>
+                );
+              })}
+            </ul>
+          </details>
+        )}
       </div>
     );
   }
@@ -199,7 +200,7 @@ const QuizCard = ({ data, userId, quizId }: Question) => {
           Question {index + 1} of {data.length}
         </span>
         <span className="text-[11px] font-semibold text-[#8279a9]">
-          {Math.round(progress)}%
+          {Math.round(progress)}% answered
         </span>
       </div>
 
