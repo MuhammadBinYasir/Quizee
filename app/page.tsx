@@ -437,7 +437,8 @@ export default function QuizeeLanding() {
 
   return (
     <main
-      className="min-h-screen bg-[#f8f8f6] text-[#292b35]"
+      id="top"
+      className="min-h-screen pt-20 bg-[#f8f8f6] text-[#292b35]"
       style={{ fontFamily: "'DM Sans', sans-serif" }}
     >
       <style>{`
@@ -449,6 +450,7 @@ export default function QuizeeLanding() {
 
         html {
           scroll-behavior: smooth;
+          scroll-padding-top: 5rem;
         }
 
         ::selection {
@@ -471,10 +473,10 @@ export default function QuizeeLanding() {
           NAVIGATION
       ===================================================== */}
 
-      <header className="relative z-30">
-        <nav className="max-w-6xl mx-auto px-6 py-5">
+      <header className="fixed inset-x-0 top-0 z-50 border-b border-[#e5e5e2] bg-[#f8f8f6]/95 backdrop-blur-md">
+        <nav aria-label="Main" className="max-w-6xl mx-auto px-6 h-20 grid items-center">
           <div className="flex items-center justify-between">
-            <a href="/" className="flex items-center gap-2.5">
+            <a href="#top" className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-[9px] bg-[#8279a9] flex items-center justify-center text-white text-sm font-bold">
                 Q
               </div>
@@ -910,44 +912,48 @@ export default function QuizeeLanding() {
       ===================================================== */}
 
       <footer className="border-t border-[#e5e5e2] bg-[#f4f4f1]">
-        <div className="max-w-6xl mx-auto px-6 py-8">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-5">
-            <a href="/" className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-[8px] bg-[#8279a9] flex items-center justify-center text-white text-xs font-bold">
-                Q
-              </div>
-
-              <span className="font-display font-bold text-sm text-[#343640]">
-                Quizee
-              </span>
-            </a>
-
-            <div className="flex items-center gap-6 text-xs text-[#8a8b93]">
-              <a
-                href="#features"
-                className="hover:text-[#4e505b] transition-colors"
-              >
-                Features
+        <div className="max-w-6xl mx-auto px-6">
+          <div className="grid gap-9 py-12 sm:grid-cols-2">
+            <div>
+              <a href="#top" className="inline-flex items-center gap-2.5">
+                <span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-[9px] bg-[#8279a9] text-sm font-bold text-white">
+                  Q
+                </span>
+                <span className="font-display text-[17px] font-bold tracking-tight text-[#2d2f39]">
+                  Quizee
+                </span>
               </a>
-
-              <a
-                href="#how"
-                className="hover:text-[#4e505b] transition-colors"
-              >
-                How it works
-              </a>
-
-              <Link
-                href="/login"
-                className="hover:text-[#4e505b] transition-colors"
-              >
-                Sign in
-              </Link>
+              <p className="mt-4 max-w-xs text-sm leading-6 text-[#666874]">
+                Create a quiz, share one link, and see how your class is doing.
+              </p>
             </div>
 
-            <p className="text-[11px] text-[#a0a1a8]">
-              © 2026 Quizee
-            </p>
+            <nav aria-label="Footer" className="grid grid-cols-2 gap-4 sm:gap-10 sm:justify-self-end">
+              {[
+                { title: "Explore", links: [["Features", "#features"], ["How it works", "#how"], ["About", "#about"]] },
+                { title: "Account", links: [["Sign in", "/login"], ["Create account", "/signup"], ["Dashboard", "/dashboard"]] },
+              ].map(({ title, links }) => (
+                <div key={title}>
+                  <h2 className="font-display text-sm font-bold text-[#343640]">{title}</h2>
+                  <ul className="mt-3 text-[13px] text-[#666874]">
+                    {links.map(([label, href]) => (
+                      <li key={href}>
+                        <Link href={href} className="inline-block py-2 hover:text-[#30323c] hover:underline underline-offset-4">
+                          {label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </nav>
+          </div>
+
+          <div className="flex items-center justify-between gap-3 border-t border-[#e5e5e2] py-5 text-xs text-[#666874]">
+            <p>© {new Date().getFullYear()} Quizee</p>
+            <a href="#top" className="inline-flex items-center gap-2 py-2 font-medium hover:text-[#30323c]">
+              Back to top <span aria-hidden="true" className="-rotate-90"><ArrowIcon /></span>
+            </a>
           </div>
         </div>
       </footer>
