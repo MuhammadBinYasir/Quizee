@@ -9,15 +9,10 @@ import {
   Award,
   Plus,
   ArrowRight,
-  Share2,
-  Edit3,
   ExternalLink,
   Search,
-  CheckCircle2,
   Clock,
   HelpCircle,
-  Copy,
-  Check,
 } from "lucide-react";
 
 import type { Dashboard } from "@/lib/dashboard";
@@ -61,7 +56,6 @@ export default function DashboardClient({
     );
     return () => clearTimeout(timer);
   }, [searchQuery, library.q]);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const firstname = user.name?.split(" ")[0] || user.username || "there";
 
@@ -71,13 +65,6 @@ export default function DashboardClient({
     if (hour < 12) return "Good morning";
     if (hour < 18) return "Good afternoon";
     return "Good evening";
-  };
-
-  const handleCopyLink = (quizId: string) => {
-    const url = `${window.location.origin}/${user.username}/${quizId}`;
-    navigator.clipboard.writeText(url);
-    setCopiedId(quizId);
-    setTimeout(() => setCopiedId(null), 2000);
   };
 
   return (
@@ -299,7 +286,6 @@ export default function DashboardClient({
 
           {/* Quiz Cards */}
           {filteredQuizzes.map((quiz) => {
-            const isCopied = copiedId === quiz._id;
             const attemptsCount = quiz.attempts || 0;
             const avg = Math.round(quiz.ratio || 0);
             const questionsCount = quiz.total || 0;
@@ -371,49 +357,8 @@ export default function DashboardClient({
                     />
                   </div>
 
-                  {/* Actions */}
-                  <div className="mt-4 flex items-center justify-between gap-2 pt-3 border-t border-[#f4f4f2]">
-                    <div className="flex items-center gap-1.5">
-                      <Link
-                        href={`/dashboard/edit/${quiz._id}`}
-                        className="p-1.5 rounded-lg border border-[#e3e3e0] text-[#6d6f7a] hover:bg-[#f7f6fa] hover:text-[#33353f] text-xs inline-flex items-center gap-1"
-                        title="Edit quiz"
-                      >
-                        <Edit3 className="w-3.5 h-3.5" />
-                        <span className="text-[11px]">Edit</span>
-                      </Link>
-
-                      <button
-                        type="button"
-                        onClick={() => handleCopyLink(quiz._id)}
-                        className="p-1.5 rounded-lg border border-[#e3e3e0] text-[#6d6f7a] hover:bg-[#f7f6fa] hover:text-[#33353f] text-xs inline-flex items-center gap-1"
-                        title="Copy share link"
-                      >
-                        {isCopied ? (
-                          <>
-                            <Check className="w-3.5 h-3.5 text-green-600" />
-                            <span className="text-[11px] text-green-600">
-                              Copied
-                            </span>
-                          </>
-                        ) : (
-                          <>
-                            <Share2 className="w-3.5 h-3.5" />
-                            <span className="text-[11px]">Share</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-
-                    <Link
-                      href={`/${user.username}/${quiz._id}`}
-                      className="h-7 px-3 rounded-lg bg-[#30323c] text-white text-[11px] font-medium inline-flex items-center gap-1 hover:bg-[#41434e] transition"
-                    >
-                      <span>Take</span>
-                      <ArrowRight className="w-3 h-3" />
-                    </Link>
-                  </div>
                   <QuizTools
+                    title={quiz.title}
                     id={quiz._id}
                     visible={quiz.visibility === "public"}
                     path={`/${user.username}/${quiz._id}`}
@@ -425,7 +370,10 @@ export default function DashboardClient({
         </div>
 
         {pages > 1 && (
-          <nav className="flex gap-4 text-sm" aria-label="Quiz pages">
+          <nav
+            className="flex items-center justify-center gap-4 text-xs font-medium text-[#616271] [&_a]:rounded-lg [&_a]:bg-white [&_a]:border [&_a]:px-4 [&_a]:py-2.5"
+            aria-label="Quiz pages"
+          >
             {page > 1 && <Link href={url(page - 1)}>Previous</Link>} Page {page}{" "}
             of {pages}
             {page < pages && <Link href={url(page + 1)}>Next</Link>}

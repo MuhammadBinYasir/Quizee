@@ -1,8 +1,13 @@
 "use client";
 
+import { QuizDialog } from "@/components/reusable/QuizDialog";
 import React, { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
+  Eye,
+  FileClock,
+  HardDrive,
+  Lightbulb,
   Plus,
   Trash2,
   CheckCircle2,
@@ -104,6 +109,9 @@ export default function CreateQuiz({ user, data }: CreateQuizProps) {
     if (!result.success) {
       const issue = result.error.issues[0];
       setError(issue.path.join(".") + " " + issue.message);
+      requestAnimationFrame(() =>
+        document.getElementById("quiz-error")?.focus(),
+      );
       return;
     }
     setError(null);
@@ -220,10 +228,21 @@ export default function CreateQuiz({ user, data }: CreateQuizProps) {
   return (
     <>
       {draft.saved && (
-        <div className="mb-4 flex gap-4 text-sm">
-          Unsaved draft on this device
+        <div className="mb-5 rounded-2xl border border-[#ddd8eb] bg-[#f6f4fb] p-4 flex flex-wrap gap-3 items-center text-xs">
+          <FileClock className="text-[#8279a9]" size={21} />
+          <div className="flex-1 min-w-36">
+            <p className="font-semibold text-sm">
+              Unsaved draft on this device
+            </p>
+            <p className="mt-1 text-[#676879] break-words">
+              {draft.saved.title || "Untitled quiz"} ·{" "}
+              {draft.saved.questions.length} question
+              {draft.saved.questions.length === 1 ? "" : "s"}
+            </p>
+          </div>
           <button
             type="button"
+            className="rounded-lg bg-[#30323c] px-4 py-2.5 font-semibold text-white hover:bg-[#41434e]"
             onClick={() => {
               if (draft.saved) applyDraft(draft.saved);
               draft.clear();
@@ -231,7 +250,11 @@ export default function CreateQuiz({ user, data }: CreateQuizProps) {
           >
             Restore
           </button>
-          <button type="button" onClick={() => draft.clear()}>
+          <button
+            type="button"
+            className="px-2 py-2.5 font-semibold text-[#665c90] hover:underline"
+            onClick={() => draft.clear()}
+          >
             Discard
           </button>
         </div>
@@ -245,11 +268,13 @@ export default function CreateQuiz({ user, data }: CreateQuizProps) {
           disabled={!!draft.saved || loading}
           className="min-w-0 space-y-8"
         >
-          <p role="status" className="text-xs">
-            {draft.status}
-          </p>
           {error && (
-            <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium flex items-center justify-between">
+            <div
+              role="alert"
+              tabIndex={-1}
+              id="quiz-error"
+              className="p-4 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium flex items-center justify-between"
+            >
               <span>{error}</span>
               <button
                 type="button"
@@ -265,11 +290,20 @@ export default function CreateQuiz({ user, data }: CreateQuizProps) {
           SECTION 1: QUIZ ESSENTIALS
       ===================================================== */}
           <div className="space-y-5">
-            <div className="flex items-center gap-2 pb-2 border-b border-[#eeeeeb]">
+            <div className="flex items-center gap-2 flex-wrap pb-2 border-b border-[#eeeeeb]">
               <Sparkles className="w-4 h-4 text-[#8279a9]" />
               <h2 className="font-display font-bold text-base text-[#353640]">
                 1. Quiz Details
               </h2>
+              {draft.status && (
+                <span
+                  role="status"
+                  className="ml-auto inline-flex items-center gap-1.5 text-[11px] text-[#676879]"
+                >
+                  <HardDrive size={14} />
+                  {draft.status}
+                </span>
+              )}
             </div>
 
             <div>
@@ -358,7 +392,7 @@ export default function CreateQuiz({ user, data }: CreateQuizProps) {
           IMPORT FROM JSON
       ===================================================== */}
           <div className="space-y-4">
-            <div className="flex items-center gap-2 pb-2 border-b border-[#eeeeeb]">
+            <div className="flex items-center gap-2 flex-wrap pb-2 border-b border-[#eeeeeb]">
               <Upload className="w-4 h-4 text-[#8279a9]" />
               <h2 className="font-display font-bold text-base text-[#353640]">
                 Import from JSON
@@ -493,22 +527,6 @@ export default function CreateQuiz({ user, data }: CreateQuizProps) {
                     />
                   </div>
 
-                  <label className="block text-xs">
-                    Answer explanation (optional)
-                    <textarea
-                      className="mt-1 w-full rounded-xl border p-3"
-                      value={q.explanation ?? ""}
-                      onChange={(e) =>
-                        setQuestions(
-                          questions.map((item, i) =>
-                            i === qIndex
-                              ? { ...item, explanation: e.target.value }
-                              : item,
-                          ),
-                        )
-                      }
-                    />
-                  </label>
                   {/* Options & Correct Answer Selector */}
                   <div>
                     <p className="text-[11px] font-semibold text-[#7d7f8a] uppercase tracking-wider mb-2.5">
@@ -577,6 +595,30 @@ export default function CreateQuiz({ user, data }: CreateQuizProps) {
                       })}
                     </div>
                   </div>
+                  <label className="block text-xs font-semibold text-[#525460]">
+                    <span className="flex gap-2 items-center">
+                      <Lightbulb size={15} className="text-[#8279a9]" />
+                      Answer explanation{" "}
+                      <span className="font-normal text-[#707180]">
+                        Optional
+                      </span>
+                    </span>
+                    <textarea
+                      rows={2}
+                      placeholder="Explain why this answer is correct…"
+                      className="mt-2 w-full rounded-xl border border-[#dedee2] p-3 text-sm font-normal focus:border-[#8279a9] focus:ring-2 focus:ring-[#8279a9]/10 outline-none"
+                      value={q.explanation ?? ""}
+                      onChange={(e) =>
+                        setQuestions(
+                          questions.map((item, i) =>
+                            i === qIndex
+                              ? { ...item, explanation: e.target.value }
+                              : item,
+                          ),
+                        )
+                      }
+                    />
+                  </label>
                 </div>
               ))}
             </div>
@@ -595,7 +637,7 @@ export default function CreateQuiz({ user, data }: CreateQuizProps) {
           {/* =====================================================
           SUBMIT ACTIONS
       ===================================================== */}
-          <div className="pt-6 border-t border-[#eeeeeb] flex items-center justify-between gap-3">
+          <div className="pt-6 border-t border-[#eeeeeb] flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => router.push("/dashboard")}
@@ -605,9 +647,17 @@ export default function CreateQuiz({ user, data }: CreateQuizProps) {
             </button>
 
             <button
+              type="button"
+              className="ml-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#f0eef6] text-[#665c90] font-semibold text-xs h-11 px-4 hover:bg-[#e7e3f2]"
+              onClick={() => setPreview(validated()?.questions)}
+            >
+              <Eye size={16} />
+              Preview quiz
+            </button>
+            <button
               type="submit"
               disabled={loading}
-              className="h-11 px-7 rounded-xl bg-[#30323c] hover:bg-[#41434e] text-white text-xs font-semibold inline-flex items-center gap-2 transition disabled:opacity-70 disabled:cursor-not-allowed shadow-xs"
+              className="h-11 w-full sm:w-auto justify-center px-7 rounded-xl bg-[#30323c] hover:bg-[#41434e] text-white text-xs font-semibold inline-flex items-center gap-2 transition disabled:opacity-70 disabled:cursor-not-allowed shadow-xs"
             >
               {loading ? (
                 <>
@@ -619,26 +669,17 @@ export default function CreateQuiz({ user, data }: CreateQuizProps) {
               )}
             </button>
           </div>
-          <button
-            type="button"
-            className="text-sm font-semibold text-[#665c90]"
-            onClick={() => setPreview(validated()?.questions)}
-          >
-            Preview quiz
-          </button>
         </fieldset>
       </form>
       {preview && (
-        <div className="mt-5 rounded-xl border p-5">
-          <button className="text-xs" onClick={() => setPreview(undefined)}>
-            Close preview
-          </button>
-          <QuizCard
-            key={JSON.stringify(preview)}
-            quizId="preview"
-            preview={preview}
-          />
-        </div>
+        <QuizDialog
+          title={title}
+          subtitle="Quiz preview · No score recorded"
+          label="Close preview"
+          close={() => setPreview(undefined)}
+        >
+          <QuizCard quizId="preview" preview={preview} />
+        </QuizDialog>
       )}
     </>
   );

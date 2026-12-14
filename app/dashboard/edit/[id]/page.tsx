@@ -8,7 +8,7 @@ import { fetchQuiz } from '@/lib/action/quiz.action';
 import { getCurrentUser } from '@/lib/auth';
 import React from 'react';
 import type { Metadata } from 'next';
-import { columns } from "@/components/tables/userTakens/colums";
+import { participantColumns as columns } from "@/components/tables/userTakens/colums";
 import { DataTable } from "@/components/tables/userTakens/data-table";
 import { redirect } from 'next/navigation';
 
@@ -91,11 +91,11 @@ const page = async ({ params }: { params: Promise<{ id: string }> }) => {
             title={`Edit Quiz: ${quiz.title}`}
             desc="Update questions, options, visibility, and review participant analytics."
         >
-            <div className="bg-white border border-[#e3e3e0] rounded-2xl p-6 shadow-xs">
+            <div className="bg-white border border-[#e3e3e0] rounded-2xl p-4 sm:p-6 shadow-xs">
                 <Tabs defaultValue="edit" className="max-w-full w-full">
                     <TabsList className="grid w-[320px] max-w-full h-10 mb-6 mx-auto grid-cols-2 bg-[#f0eef6] rounded-xl p-1">
-                        <TabsTrigger value="edit" className="rounded-lg text-xs font-semibold data-[state=active]:bg-white data-[state=active]:text-[#8279a9] data-[state=active]:shadow-xs">Edit Questions</TabsTrigger>
-                        <TabsTrigger value="anal" className="rounded-lg text-xs font-semibold data-[state=active]:bg-white data-[state=active]:text-[#8279a9] data-[state=active]:shadow-xs">Analytics</TabsTrigger>
+                        <TabsTrigger value="edit" className="rounded-lg text-xs text-[#615b74] font-semibold data-[state=active]:bg-white data-[state=active]:text-[#8279a9] data-[state=active]:shadow-xs">Edit Questions</TabsTrigger>
+                        <TabsTrigger value="anal" className="rounded-lg text-xs text-[#615b74] font-semibold data-[state=active]:bg-white data-[state=active]:text-[#8279a9] data-[state=active]:shadow-xs">Analytics</TabsTrigger>
                     </TabsList>
                     <TabsContent value="edit">
                         <CreateQuiz user={userData} data={data} />
