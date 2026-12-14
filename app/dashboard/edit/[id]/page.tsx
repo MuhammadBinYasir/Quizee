@@ -1,3 +1,5 @@
+import {QuizReport} from "@/components/dashboard/QuizReport";
+import {resultRows} from "@/lib/report";
 import {rulesOf,type QuestionData} from "@/lib/quiz";
 import CreateQuiz from '@/components/forms/createQuiz';
 import Dashboardlay from '@/components/reusable/Dashboardlay';
@@ -82,14 +84,7 @@ const page = async ({ params }: { params: Promise<{ id: string }> }) => {
     };
 
     const flattenedTakens = (quiz.takens || []).flat();
-    const AnalData = flattenedTakens.map((taken: any) => ({
-        id: taken._id,
-        username: taken.userId?.username || "Unknown",
-        title: taken.userId?.name || "Unknown",
-        obtained: taken.obtained,
-        total: taken.total,
-        percentage: Number(((taken.obtained / taken.total) * 100).toFixed(2)),
-    }));
+    const AnalData=resultRows(flattenedTakens);
 
     return (
         <Dashboardlay
@@ -106,6 +101,7 @@ const page = async ({ params }: { params: Promise<{ id: string }> }) => {
                         <CreateQuiz user={userData} data={data} />
                     </TabsContent>
                     <TabsContent value="anal">
+                        <QuizReport id={id} rows={AnalData} revision={quiz.revision??0} questions={data.questions.map((q:QuestionData)=>q.question)}/>
                         <DataTable columns={columns} data={AnalData} />
                     </TabsContent>
                 </Tabs>
