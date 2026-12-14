@@ -21,8 +21,8 @@ const TopQuizzes = async () => {
                     desc={item.desc}
                     category={item.category}
                     visibility={item.visibility}
-                    ratio={item.takens}
-                    attempt={item.takens.length}
+                    ratio={item.ratio}
+                    attempt={item.attempts}
                     total={item.total}
                     type={`/${item.userId.username}/${item._id}`}
                     id={item._id}

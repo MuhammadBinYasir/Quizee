@@ -7,7 +7,7 @@ import { MdSportsCricket } from "react-icons/md";
 import { RiComputerFill } from "react-icons/ri";
 import { FaGraduationCap, FaBook } from "react-icons/fa";
 import { FaGamepad } from "react-icons/fa";
-import { checkAvg, truncateText } from '@/lib/utils';
+import { truncateText } from '@/lib/utils';
 
 const QuizCard = async ({
     title, desc, category, visibility, attempt, ratio, total, id, type
@@ -17,7 +17,7 @@ const QuizCard = async ({
     category: string;
     visibility: string;
     attempt: number;
-    ratio: any[];
+    ratio: number;
     total: number;
     id: mongoose.Schema.Types.ObjectId;
     type?: string;
@@ -32,7 +32,7 @@ const QuizCard = async ({
     };
 
     const icon = categoryIcons[category] || null;
-    const ratios = await checkAvg(ratio)
+    const ratios = Number(ratio) || 0
 
     return (
         <div className="rounded overflow-hidden bg-white shadow-lg">

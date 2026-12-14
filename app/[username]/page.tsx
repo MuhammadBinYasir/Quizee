@@ -91,7 +91,7 @@ export default async function PublicProfilePage({
   const userQuizzes = (user.quiz || []).filter(
     (q: any) => isOwner || q.visibility === "public"
   );
-  const userTakens = user.takens || [];
+  const userTakens = isOwner ? user.takens || [] : [];
 
   const totalAttemptsReceived = userQuizzes.reduce(
     (acc: number, q: any) => acc + (q.attempts || (q.takens ? q.takens.length : 0)),
