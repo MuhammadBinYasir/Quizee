@@ -37,6 +37,7 @@ export function useDraft(key: string, current: Draft) {
   const [saved, setSaved] = useState<Draft>();
   const [status, setStatus] = useState("");
   const done = useRef(false);
+  const changed = useRef(false);
   useEffect(() => {
     try {
       const raw = localStorage.getItem(key);
@@ -46,7 +47,16 @@ export function useDraft(key: string, current: Draft) {
     }
   }, [key]);
   useEffect(() => {
-    if (done.current || saved || value === initial.current) return;
+    if (done.current || saved) return;
+    if (value === initial.current) {
+      if (changed.current) {
+        clear();
+        setStatus("");
+        changed.current = false;
+      }
+      return;
+    }
+    changed.current = true;
     try {
       localStorage.setItem(key, value);
       setStatus("Draft saved on this device.");

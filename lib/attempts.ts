@@ -28,7 +28,8 @@ type RecordQuiz = Rules & {
   _id: Types.ObjectId;
   revision?: number;
   questions: QuestionData[];
-  takens: { total: number; obtained: number; userId: Types.ObjectId }[];
+  used: number;
+  attempts: number;
 };
 export type Move = { token: string; index: number; answer: number | null };
 export type ResponseState = PlayState | { error: string };
@@ -50,17 +51,36 @@ export async function advance(
 ): Promise<ResponseState> {
   const quizId = new Types.ObjectId(id);
   return mongoose.connection.transaction(async (session) => {
-    const quiz = await Quiz.findOne({ _id: quizId, visibility: "public" })
-      .session(session)
-      .lean<RecordQuiz>();
+    // Keep other participants' data off the application server on every answer.
+    const [quiz] = await Quiz.aggregate<RecordQuiz>([
+      { $match: { _id: quizId, visibility: "public" } },
+      {
+        $project: {
+          questions: 1,
+          revision: 1,
+          minutes: 1,
+          shuffle: 1,
+          maxAttempts: 1,
+          opens: 1,
+          closes: 1,
+          attempts: { $size: { $ifNull: ["$takens", []] } },
+          used: {
+            $size: {
+              $filter: {
+                input: { $ifNull: ["$takens", []] },
+                as: "entry",
+                cond: { $eq: ["$$entry.userId", actor] },
+              },
+            },
+          },
+        },
+      },
+    ]).session(session);
     if (!quiz?.questions.length) return { error: "Quiz unavailable." };
     const now = Date.now(),
       rules = rulesOf(quiz),
       revision = quiz.revision ?? 0;
-    const history = quiz.takens.flat();
-    const used = history.filter(
-      (t) => String(t.userId) === String(actor),
-    ).length;
+    const used = quiz.used;
     const key = String(quizId) + ":" + actor + ":" + used;
     const collection = runs();
     let run = await collection.findOne(
@@ -106,11 +126,30 @@ export async function advance(
       if (expired || run.answers.length === ordered.length) {
         const { score: obtained, keys } = grade(ordered, run.answers);
         const total = ordered.length;
-        const attempts = history.length + 1;
-        const sum = history.reduce(
-          (n, t) => n + (t.total ? t.obtained / t.total : 0),
-          obtained / total,
-        );
+        const attempts = quiz.attempts + 1;
+        const [stats] = await Quiz.aggregate<{ sum: number }>([
+          { $match: { _id: quizId } },
+          {
+            $project: {
+              sum: {
+                $sum: {
+                  $map: {
+                    input: "$takens",
+                    as: "t",
+                    in: {
+                      $cond: [
+                        { $gt: ["$$t.total", 0] },
+                        { $divide: ["$$t.obtained", "$$t.total"] },
+                        0,
+                      ],
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ]).session(session);
+        const sum = stats.sum + obtained / total;
         const result = await User.updateOne(
           { _id: actor },
           { $push: { takens: { quizId, total, obtained } } },

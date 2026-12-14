@@ -40,14 +40,12 @@ export const fetchUserWithUsername = async ({
 };
 
 export const updateUser = async ({
-  userId,
   name,
   image,
   desc,
   yt,
   lkd,
 }: {
-  userId: string;
   name: string;
   image: string;
   desc: string;

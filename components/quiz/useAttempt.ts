@@ -17,6 +17,7 @@ export function useAttempt(quizId: string, preview?: QuestionData[]) {
   );
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
+  const clockEnd = useRef(0);
   const [error, setError] = useState("");
   const [seconds, setSeconds] = useState<number | null>(null);
   const [choice, choose] = useState<number | null>(null);
@@ -48,6 +49,9 @@ export function useAttempt(quizId: string, preview?: QuestionData[]) {
             setError(next.error);
             return;
           }
+          clockEnd.current = next.deadline
+            ? performance.now() + next.deadline - next.now
+            : 0;
           setState(next);
         }
         choose(null);
@@ -65,7 +69,7 @@ export function useAttempt(quizId: string, preview?: QuestionData[]) {
       setSeconds(null);
       return;
     }
-    const end = performance.now() + state.deadline - state.now;
+    const end = clockEnd.current;
     const tick = () => {
       const left = Math.max(0, Math.ceil((end - performance.now()) / 1000));
       setSeconds(left);

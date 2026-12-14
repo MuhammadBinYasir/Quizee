@@ -163,7 +163,7 @@ export default function CreateQuiz({ user, data }: CreateQuizProps) {
   const handleQuestionTextChange = (index: number, text: string) => {
     setQuestions((prev) => {
       const copy = [...prev];
-      copy[index].question = text;
+      copy[index] = { ...copy[index], question: text };
       return copy;
     });
   };
@@ -175,7 +175,12 @@ export default function CreateQuiz({ user, data }: CreateQuizProps) {
   ) => {
     setQuestions((prev) => {
       const copy = [...prev];
-      copy[qIndex].options[optIndex] = value;
+      copy[qIndex] = {
+        ...copy[qIndex],
+        options: copy[qIndex].options.map((opt, i) =>
+          i === optIndex ? value : opt,
+        ),
+      };
       return copy;
     });
   };
@@ -183,7 +188,7 @@ export default function CreateQuiz({ user, data }: CreateQuizProps) {
   const handleCorrectAnswerChange = (qIndex: number, optNumberStr: string) => {
     setQuestions((prev) => {
       const copy = [...prev];
-      copy[qIndex].ans = optNumberStr;
+      copy[qIndex] = { ...copy[qIndex], ans: optNumberStr };
       return copy;
     });
   };
@@ -231,7 +236,11 @@ export default function CreateQuiz({ user, data }: CreateQuizProps) {
           </button>
         </div>
       )}
-      <form onSubmit={handleSubmit} className="space-y-8">
+      <form
+        onChange={() => setPreview(undefined)}
+        onSubmit={handleSubmit}
+        className="space-y-8"
+      >
         <fieldset
           disabled={!!draft.saved || loading}
           className="min-w-0 space-y-8"
