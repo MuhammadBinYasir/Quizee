@@ -7,33 +7,6 @@ import { getCurrentUser } from "../auth";
 import { account } from "../access";
 import { z } from "zod";
 
-export const fetchUser = async (params: {
-  clerkId?: string;
-  userId?: string;
-}) => {
-  await connectToDatabase();
-  const user = await User.findById(await account())
-    .select("name username takens")
-    .populate({
-      path: "takens.quizId",
-      select: "title userId visibility",
-      model: QuizModel,
-      populate: {
-        path: "userId",
-        select: "name username",
-        model: User,
-      },
-    })
-    .exec();
-
-  if (!user) {
-    return "no-user";
-  }
-  const firstname = user.name?.split(" ")[0] ?? "Unknown";
-
-  return { firstname, user: user.toObject() };
-};
-
 export const fetchUserWithUsername = async ({
   username,
 }: {

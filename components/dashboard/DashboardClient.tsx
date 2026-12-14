@@ -20,39 +20,47 @@ import {
   Check,
 } from "lucide-react";
 
-interface QuizItem {
-  _id: string;
-  title: string;
-  desc: string;
-  category: string;
-  visibility: string;
-  attempts?: number;
-  ratio?: number | string;
-  questions?: any[];
-  total?: number;
-  createdAt?: string;
-  takens?: any[];
-}
-
-interface UserData {
-  _id: string;
-  name: string;
-  username: string;
-  email: string;
-  takens?: any[];
-}
-
-interface DashboardClientProps {
-  user: UserData;
-  quizzes: QuizItem[];
-}
+import type { Dashboard } from "@/lib/dashboard";
+import { QuizTools } from "./QuizTools";
+import { useRouter } from "next/navigation";
 
 export default function DashboardClient({
-  user,
-  quizzes,
-}: DashboardClientProps) {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("All");
+  user: profile,
+  library,
+}: {
+  user: { name: string; username: string };
+  library: Dashboard;
+}) {
+  const user = { ...profile, takens: library.recent };
+  const {
+    page,
+    pages,
+    totalQuizzes,
+    totalQuestionsCreated,
+    totalAttempts,
+    totalTakens,
+    userAvgScore,
+    avgPerformance,
+    categories,
+    category: selectedCategory,
+    items: filteredQuizzes,
+  } = library;
+  const [searchQuery, setSearchQuery] = useState(library.q);
+  const router = useRouter();
+  function url(n: number, category = selectedCategory) {
+    return (
+      "/dashboard?" +
+      new URLSearchParams({ page: String(n), category, q: searchQuery })
+    );
+  }
+  React.useEffect(() => {
+    if (searchQuery === library.q) return;
+    const timer = setTimeout(
+      () => router.replace(url(1), { scroll: false }),
+      350,
+    );
+    return () => clearTimeout(timer);
+  }, [searchQuery, library.q]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const firstname = user.name?.split(" ")[0] || user.username || "there";
@@ -64,93 +72,6 @@ export default function DashboardClient({
     if (hour < 18) return "Good afternoon";
     return "Good evening";
   };
-
-  // Extract categories
-  const categories = [
-    "All",
-    ...Array.from(new Set(quizzes.map((q) => q.category || "General"))).filter(
-      Boolean
-    ),
-  ];
-
-  // Helper to extract attempts for a quiz accurately
-  const getQuizAttempts = (q: QuizItem): number => {
-    const takens = Array.isArray(q.takens) ? q.takens.flat() : [];
-    if (takens.length > 0) return takens.length;
-    return Number(q.attempts) || 0;
-  };
-
-  // Helper to extract average score for a quiz accurately
-  const getQuizAvgScore = (q: QuizItem): number => {
-    const takens = Array.isArray(q.takens) ? q.takens.flat() : [];
-    if (takens.length > 0) {
-      const sum = takens.reduce(
-        (acc: number, t: any) =>
-          acc + (t.total ? (t.obtained / t.total) * 100 : 0),
-        0
-      );
-      return Math.round(sum / takens.length);
-    }
-    if (q.ratio !== undefined && q.ratio !== null && Number(q.ratio) > 0) {
-      return Math.round(Number(q.ratio));
-    }
-    return 0;
-  };
-
-  // Stats calculation
-  const totalQuizzes = quizzes.length;
-  const totalQuestionsCreated = quizzes.reduce(
-    (acc, q) => acc + (q.questions?.length || q.total || 0),
-    0
-  );
-  const totalAttempts = quizzes.reduce(
-    (acc, q) => acc + getQuizAttempts(q),
-    0
-  );
-
-  // Participant average across all participant attempts on user's quizzes
-  let allParticipantScoresSum = 0;
-  let allParticipantScoresCount = 0;
-  quizzes.forEach((q) => {
-    const takens = Array.isArray(q.takens) ? q.takens.flat() : [];
-    if (takens.length > 0) {
-      takens.forEach((t: any) => {
-        allParticipantScoresSum += t.total ? (t.obtained / t.total) * 100 : 0;
-        allParticipantScoresCount += 1;
-      });
-    } else if (Number(q.attempts) > 0 && Number(q.ratio) > 0) {
-      allParticipantScoresSum += Number(q.ratio) * Number(q.attempts);
-      allParticipantScoresCount += Number(q.attempts);
-    }
-  });
-
-  const avgPerformance =
-    allParticipantScoresCount > 0
-      ? Math.round(allParticipantScoresSum / allParticipantScoresCount)
-      : 0;
-
-  // User's own quiz-taking statistics
-  const userTakensList = user.takens || [];
-  const totalTakens = userTakensList.length;
-  const userScoreSum = userTakensList.reduce(
-    (acc: number, t: any) =>
-      acc + (t.total ? (t.obtained / t.total) * 100 : 0),
-    0
-  );
-  const userAvgScore =
-    totalTakens > 0 ? Math.round(userScoreSum / totalTakens) : 0;
-
-  // Filter quizzes
-  const filteredQuizzes = quizzes.filter((q) => {
-    const matchesSearch =
-      q.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      q.desc.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (q.category &&
-        q.category.toLowerCase().includes(searchQuery.toLowerCase()));
-    const matchesCategory =
-      selectedCategory === "All" || q.category === selectedCategory;
-    return matchesSearch && matchesCategory;
-  });
 
   const handleCopyLink = (quizId: string) => {
     const url = `${window.location.origin}/${user.username}/${quizId}`;
@@ -217,7 +138,8 @@ export default function DashboardClient({
               {totalQuizzes}
             </p>
             <p className="text-xs text-[#90919a] mt-0.5">
-              {totalQuestionsCreated} {totalQuestionsCreated === 1 ? "question" : "questions"} created
+              {totalQuestionsCreated}{" "}
+              {totalQuestionsCreated === 1 ? "question" : "questions"} created
             </p>
           </div>
         </div>
@@ -237,7 +159,9 @@ export default function DashboardClient({
               {totalAttempts}
             </p>
             <p className="text-xs text-[#90919a] mt-0.5">
-              {totalAttempts === 1 ? "Participant attempt" : "Total attempts received"}
+              {totalAttempts === 1
+                ? "Participant attempt"
+                : "Total attempts received"}
             </p>
           </div>
         </div>
@@ -254,12 +178,10 @@ export default function DashboardClient({
           </div>
           <div className="mt-4">
             <p className="font-display text-2xl sm:text-3xl font-bold text-[#353640]">
-              {allParticipantScoresCount > 0 ? `${avgPerformance}%` : "—"}
+              {totalAttempts > 0 ? `${avgPerformance}%` : "—"}
             </p>
             <p className="text-xs text-[#90919a] mt-0.5">
-              {allParticipantScoresCount > 0
-                ? "Participant average"
-                : "No submissions yet"}
+              {totalAttempts > 0 ? "Participant average" : "No submissions yet"}
             </p>
           </div>
         </div>
@@ -308,7 +230,7 @@ export default function DashboardClient({
           {categories.map((cat) => (
             <button
               key={cat}
-              onClick={() => setSelectedCategory(cat)}
+              onClick={() => router.push(url(1, cat), { scroll: false })}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
                 selectedCategory === cat
                   ? "bg-[#8279a9] text-white shadow-xs"
@@ -331,7 +253,7 @@ export default function DashboardClient({
               Your Library
             </p>
             <h2 className="font-display text-xl font-bold text-[#353640] mt-0.5">
-              My Quizzes ({filteredQuizzes.length})
+              My Quizzes ({library.count})
             </h2>
           </div>
 
@@ -378,9 +300,9 @@ export default function DashboardClient({
           {/* Quiz Cards */}
           {filteredQuizzes.map((quiz) => {
             const isCopied = copiedId === quiz._id;
-            const attemptsCount = getQuizAttempts(quiz);
-            const avg = getQuizAvgScore(quiz);
-            const questionsCount = quiz.questions?.length || quiz.total || 0;
+            const attemptsCount = quiz.attempts || 0;
+            const avg = Math.round(quiz.ratio || 0);
+            const questionsCount = quiz.total || 0;
 
             return (
               <div
@@ -421,10 +343,12 @@ export default function DashboardClient({
                 <div className="mt-4 pt-3.5 border-t border-[#eeeeec]">
                   <div className="flex items-center justify-between text-[11px] text-[#8a8b94] mb-2">
                     <span>
-                      {questionsCount} {questionsCount === 1 ? "question" : "questions"}
+                      {questionsCount}{" "}
+                      {questionsCount === 1 ? "question" : "questions"}
                     </span>
                     <span>
-                      {attemptsCount} {attemptsCount === 1 ? "attempt" : "attempts"}
+                      {attemptsCount}{" "}
+                      {attemptsCount === 1 ? "attempt" : "attempts"}
                     </span>
                   </div>
 
@@ -439,7 +363,9 @@ export default function DashboardClient({
                       className="h-full rounded-full bg-[#8279a9] transition-all duration-500"
                       style={{
                         width: `${
-                          attemptsCount > 0 ? Math.min(100, Math.max(0, avg)) : 0
+                          attemptsCount > 0
+                            ? Math.min(100, Math.max(0, avg))
+                            : 0
                         }%`,
                       }}
                     />
@@ -487,12 +413,24 @@ export default function DashboardClient({
                       <ArrowRight className="w-3 h-3" />
                     </Link>
                   </div>
+                  <QuizTools
+                    id={quiz._id}
+                    visible={quiz.visibility === "public"}
+                    path={`/${user.username}/${quiz._id}`}
+                  />
                 </div>
               </div>
             );
           })}
         </div>
 
+        {pages > 1 && (
+          <nav className="flex gap-4 text-sm" aria-label="Quiz pages">
+            {page > 1 && <Link href={url(page - 1)}>Previous</Link>} Page {page}{" "}
+            of {pages}
+            {page < pages && <Link href={url(page + 1)}>Next</Link>}
+          </nav>
+        )}
         {/* Empty Search / Library State */}
         {filteredQuizzes.length === 0 && (
           <div className="bg-white rounded-2xl border border-[#e3e3e0] p-10 text-center">
@@ -500,7 +438,9 @@ export default function DashboardClient({
               <BookOpen className="w-6 h-6" />
             </div>
             <h3 className="font-display font-bold text-lg text-[#33353f]">
-              {searchQuery ? "No quizzes matched your search" : "No quizzes created yet"}
+              {searchQuery
+                ? "No quizzes matched your search"
+                : "No quizzes created yet"}
             </h3>
             <p className="text-xs text-[#878892] mt-1 max-w-sm mx-auto">
               {searchQuery
@@ -543,62 +483,65 @@ export default function DashboardClient({
           </div>
 
           <div className="space-y-2.5">
-            {[...user.takens].reverse().slice(0, 4).map((taken: any, idx: number) => {
-              const quizInfo = taken.quizId;
-              const percent = taken.total
-                ? Math.round((taken.obtained / taken.total) * 100)
-                : 0;
-              const quizOwner = quizInfo?.userId?.username;
-              const quizHref = quizInfo?._id
-                ? `/${quizOwner || user.username}/${quizInfo._id}`
-                : null;
+            {[...user.takens]
+              .reverse()
+              .slice(0, 4)
+              .map((taken, idx) => {
+                const quizInfo = taken.quizId;
+                const percent = taken.total
+                  ? Math.round((taken.obtained / taken.total) * 100)
+                  : 0;
+                const quizOwner = quizInfo?.userId?.username;
+                const quizHref = quizInfo?._id
+                  ? `/${quizOwner || user.username}/${quizInfo._id}`
+                  : null;
 
-              return (
-                <div
-                  key={idx}
-                  className="flex items-center justify-between p-3.5 rounded-xl bg-[#fafaf8] border border-[#eeeeec] hover:border-[#dcd9e8] transition"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-8 h-8 rounded-lg bg-[#eeecf5] text-[#8279a9] flex items-center justify-center font-bold text-xs shrink-0">
-                      Q
+                return (
+                  <div
+                    key={idx}
+                    className="flex items-center justify-between p-3.5 rounded-xl bg-[#fafaf8] border border-[#eeeeec] hover:border-[#dcd9e8] transition"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-8 h-8 rounded-lg bg-[#eeecf5] text-[#8279a9] flex items-center justify-center font-bold text-xs shrink-0">
+                        Q
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-[#383a44] truncate">
+                          {quizInfo?.title || "Quiz Assessment"}
+                        </p>
+                        <p className="text-[10px] text-[#8d8e96]">
+                          Score: {taken.obtained} / {taken.total} points •{" "}
+                          {taken.obtained === taken.total
+                            ? "Perfect Score!"
+                            : `${percent}% correct`}
+                        </p>
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-[#383a44] truncate">
-                        {quizInfo?.title || "Quiz Assessment"}
-                      </p>
-                      <p className="text-[10px] text-[#8d8e96]">
-                        Score: {taken.obtained} / {taken.total} points •{" "}
-                        {taken.obtained === taken.total
-                          ? "Perfect Score!"
-                          : `${percent}% correct`}
-                      </p>
-                    </div>
-                  </div>
 
-                  <div className="flex items-center gap-3">
-                    <span
-                      className={`text-xs font-bold px-2.5 py-1 rounded-lg ${
-                        percent >= 80
-                          ? "bg-[#edf3ee] text-[#5b7d65]"
-                          : percent >= 50
-                          ? "bg-[#f1eee7] text-[#8b7d62]"
-                          : "bg-red-50 text-red-600"
-                      }`}
-                    >
-                      {percent}%
-                    </span>
-                    {quizHref && (
-                      <Link
-                        href={quizHref}
-                        className="text-[11px] font-semibold text-[#8279a9] hover:underline hidden sm:inline"
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={`text-xs font-bold px-2.5 py-1 rounded-lg ${
+                          percent >= 80
+                            ? "bg-[#edf3ee] text-[#5b7d65]"
+                            : percent >= 50
+                              ? "bg-[#f1eee7] text-[#8b7d62]"
+                              : "bg-red-50 text-red-600"
+                        }`}
                       >
-                        Retake
-                      </Link>
-                    )}
+                        {percent}%
+                      </span>
+                      {quizHref && (
+                        <Link
+                          href={quizHref}
+                          className="text-[11px] font-semibold text-[#8279a9] hover:underline hidden sm:inline"
+                        >
+                          Retake
+                        </Link>
+                      )}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
           </div>
         </section>
       )}
