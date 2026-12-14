@@ -48,6 +48,8 @@ with sync_playwright() as pw:
     author.wait_for_url(base+"/dashboard")
     click(author, "QR code")
     expect(author.locator('a svg title').get_by_text("Open quiz")).to_have_count(1)
+    author.keyboard.press("Escape")
+    expect(author.get_by_role("dialog")).to_have_count(0)
     path = author.get_by_text("Take",exact=True).first.locator("..").get_attribute("href")
     quiz_id = path.split("/")[-1]
     player = account(browser)
