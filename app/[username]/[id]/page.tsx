@@ -1,11 +1,11 @@
 import React from 'react';
 import QuizCard from '@/components/quiz/QuizCard';
-import { fetchQuiz } from '@/lib/action/quiz.action';
-import { hasTakenQuiz } from '@/lib/action/user.action';
+import { publicQuiz } from '@/lib/action/quiz.action';
+
 import { getCurrentUser } from '@/lib/auth';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import QuizError from '@/components/quiz/QuizError';
+
 import {
   BookOpen,
   Clock,
@@ -20,7 +20,7 @@ export const dynamic = 'force-dynamic';
 function loadQuiz(id: string) {
     // Reject malformed ObjectIds before Mongoose tries to cast them.
     if (!/^[a-f0-9]{24}$/i.test(id)) return null;
-    return fetchQuiz({ id });
+    return publicQuiz(id);
 }
 
 export async function generateMetadata({
@@ -56,12 +56,7 @@ const page = async ({ params }: { params: Promise<{ username: string; id: string
     const data = await loadQuiz(id);
     if (!data) notFound();
 
-    const takenQuiz = await hasTakenQuiz({
-        userId: user._id,
-        quizId: data._id,
-    });
-
-    const questionsCount = data.questions?.length || 0;
+    const questionsCount = data.total || 0;
 
     return (
         <main
@@ -134,23 +129,19 @@ const page = async ({ params }: { params: Promise<{ username: string; id: string
                                 </span>
                                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#f1eee7] text-[10px] font-semibold text-[#8b7d62]">
                                     <Clock className="w-3 h-3" />
-                                    ~{Math.max(1, Math.ceil(questionsCount * 0.5))} min
+                                    {data.minutes ? data.minutes+" min limit" : "~"+Math.max(1, Math.ceil(questionsCount * 0.5))+" min"}
                                 </span>
                             </div>
                         </div>
 
                         {/* Quiz Body */}
                         <div className="px-6 py-5">
-                            {takenQuiz === "exist" ? (
-                                <QuizError error="You have already taken this quiz. You can't retake it." />
-                            ) : data.visibility === "private" ? (
-                                <QuizError error="OOPS! It's a Private Quiz. You can't take it." />
-                            ) : questionsCount === 0 ? (
+                            {questionsCount === 0 ? (
                                 <p className="py-8 text-center text-sm text-[#6e6f7a]">
                                     This quiz has no questions yet. Please check back later.
                                 </p>
                             ) : (
-                                <QuizCard data={data.questions} userId={user._id} quizId={data._id} />
+                                <QuizCard quizId={data._id} />
                             )}
                         </div>
 
