@@ -1,3 +1,4 @@
+import {rulesOf,type QuestionData} from "@/lib/quiz";
 import CreateQuiz from '@/components/forms/createQuiz';
 import Dashboardlay from '@/components/reusable/Dashboardlay';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -67,15 +68,16 @@ const page = async ({ params }: { params: Promise<{ id: string }> }) => {
     };
 
     const data = {
+        ...rulesOf(quiz),
         id: String(quiz._id),
         title: quiz.title,
         desc: quiz.desc,
         category: quiz.category,
         visibility: quiz.visibility,
-        questions: quiz.questions.map((q: any) => ({
+        questions: quiz.questions.map((q: QuestionData) => ({
             question: q.question,
             options: Array.isArray(q.options) ? [...q.options] : [],
-            ans: q.ans
+            explanation:q.explanation, ans: q.ans
         })),
     };
 
