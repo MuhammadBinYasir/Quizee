@@ -4,8 +4,7 @@ import { cookies } from 'next/headers';
 import connectToDatabase from './db';
 import User from './models/user.model';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'quizee-super-secret-jwt-key-change-in-production-min32chars!';
-const secretKey = new TextEncoder().encode(JWT_SECRET);
+import {sessionKey} from "@/lib/session-key"
 
 export const AUTH_COOKIE_NAME = 'quizee_auth_token';
 
@@ -38,7 +37,7 @@ export async function signJWT(payload: JWTPayloadData, expiresIn: string = '7d')
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
     .setExpirationTime(expiresIn)
-    .sign(secretKey);
+    .sign(sessionKey());
 }
 
 /**
@@ -46,7 +45,7 @@ export async function signJWT(payload: JWTPayloadData, expiresIn: string = '7d')
  */
 export async function verifyJWT(token: string): Promise<JWTPayloadData | null> {
   try {
-    const { payload } = await jwtVerify(token, secretKey);
+    const { payload } = await jwtVerify(token, sessionKey());
     return {
       userId: payload.userId as string,
       email: payload.email as string,
@@ -75,7 +74,7 @@ export async function getCurrentUser() {
     }
 
     await connectToDatabase();
-    const user = await User.findById(decoded.userId).select('-password');
+    const user = await User.findById(decoded.userId).select('-password -quiz -takens');
     if (!user) {
       return null;
     }

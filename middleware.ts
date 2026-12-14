@@ -2,13 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify } from "jose/jwt/verify";
 
 const AUTH_COOKIE_NAME = "quizee_auth_token";
-const JWT_SECRET = process.env.JWT_SECRET || "quizee-super-secret-jwt-key-change-in-production-min32chars!";
-const secretKey = new TextEncoder().encode(JWT_SECRET);
+import {sessionKey} from "@/lib/session-key"
 
 async function isValidToken(token: string | undefined): Promise<boolean> {
   if (!token) return false;
   try {
-    const { payload } = await jwtVerify(token, secretKey);
+    const { payload } = await jwtVerify(token, sessionKey());
     return !!payload?.userId;
   } catch {
     return false;

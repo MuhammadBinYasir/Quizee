@@ -65,7 +65,6 @@ export default function OnBoard({ user }: OnBoardProps) {
 
     try {
       const res = await updateUser({
-        userId: user.id || "",
         name: name.trim(),
         image: image.trim(),
         desc: desc.trim(),

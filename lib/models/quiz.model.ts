@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 const { Schema } = mongoose;
 
 const QuestionSchema = new Schema({
+    explanation: String,
     question: { type: String, required: true },
     options: { type: [String], required: true },
     ans: { type: String, required: true }
@@ -14,6 +15,8 @@ const Takens = new Schema({
 });
 
 const QuizSchema = new Schema({
+    minutes: Number, maxAttempts: Number, shuffle: Boolean,
+    opens: String, closes: String, revision: {type:Number,default:0},
     title: {
         type: String,
         required: true
@@ -63,6 +66,7 @@ const QuizSchema = new Schema({
     },
 }, { timestamps: true })
 
+QuizSchema.index({userId:1,createdAt:-1,_id:-1});
 const QuizModel = mongoose.models.Quiz || mongoose.model("Quiz", QuizSchema);
 
 export default QuizModel;

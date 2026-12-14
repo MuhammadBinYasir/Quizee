@@ -1,101 +1,63 @@
 "use client";
 
-import React, { useState } from "react";
-import { updateTakens } from "@/lib/action/user.action";
-import {
-  ChevronRight,
-  Trophy,
-  Sparkles,
-  CheckCircle2,
-  XCircle,
-  PartyPopper,
-} from "lucide-react";
+import React from "react";
+import { useAttempt } from "./useAttempt";
+import type { QuestionData } from "@/lib/quiz";
+import { ChevronRight, Trophy, Sparkles, PartyPopper } from "lucide-react";
 
-interface Question {
-  data: {
-    question: string;
-    options: string[];
-    ans: number;
-  }[];
-  userId: string;
+const QuizCard = ({
+  quizId,
+  preview,
+}: {
   quizId: string;
-}
-
-const QuizCard = ({ data, userId, quizId }: Question) => {
-  const [index, setIndex] = useState<number>(0);
-  const question = data[index];
-  const [answers, setAnswers] = useState<number[]>([]);
-  const selectedAns = answers[index] ?? null;
-  const lock = selectedAns !== null;
-  const missed = answers.flatMap((answer, i) =>
-    answer === data[i].ans - 1 ? [] : [i]
+  preview?: QuestionData[];
+}) => {
+  const {
+    state,
+    busy,
+    error,
+    seconds,
+    choice: selectedAns,
+    choose: handleClick,
+    request,
+  } = useAttempt(quizId, preview);
+  const button =
+    "rounded-lg bg-[#30323c] text-white px-4 py-2 text-sm disabled:opacity-50";
+  const alert = error && (
+    <p role="alert" className="text-sm text-red-700">
+      {error}
+    </p>
   );
-  const count = answers.length - missed.length;
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  if (!state)
+    return (
+      <div>
+        {alert}
+        <button
+          type="button"
+          className={button}
+          disabled={busy}
+          onClick={() => request(null, true)}
+        >
+          {busy ? "Starting…" : "Start or resume quiz"}
+        </button>
+      </div>
+    );
+  const { prompts: data, answers, review } = state;
+  const index = answers.length;
+  const question = data[index];
+  const lock = selectedAns !== null;
+  const progress = (100 * (index + Number(lock))) / data.length;
+  const count = review?.score ?? 0;
+  const missed =
+    review?.keys.flatMap((key, i) => (answers[i] === key ? [] : [i])) ?? [];
+  const getOptionStyle = (i: number) =>
+    i === selectedAns
+      ? "bg-[#f0eef6] border-[#8279a9]"
+      : "border-[#e8e8e5] bg-[#fafaf8] hover:bg-[#f4f2f9]";
+  const percentage =
+    data.length > 0 ? Math.round((count / data.length) * 100) : 0;
 
-  const answered = index + (lock ? 1 : 0);
-  const progress = data.length > 0 ? (answered / data.length) * 100 : 0;
-
-  const handleClick = (optIndex: number) => {
-    if (lock) return;
-    setAnswers((previous) => [...previous, optIndex]);
-  };
-
-  const handleNext = async () => {
-    if (!lock || saveState !== "idle") return;
-    if (index === data.length - 1) {
-      setSaveState("saving");
-      try {
-        const result = await updateTakens({
-          userId,
-          quizId,
-          total: data.length,
-          obtained: count,
-        });
-        setSaveState(result === "ok" ? "saved" : "error");
-      } catch {
-        setSaveState("error");
-      }
-      return;
-    }
-    setIndex(index + 1);
-  };
-
-  const getOptionStyle = (optIndex: number) => {
-    if (!lock) {
-      return "border-[#e8e8e5] bg-[#fafaf8] hover:bg-[#f4f2f9] hover:border-[#cbc6dc] cursor-pointer";
-    }
-
-    const isCorrect = optIndex === question.ans - 1;
-    const isSelected = optIndex === selectedAns;
-
-    if (isCorrect) {
-      return "border-[#81b98c] bg-[#edf8ef] ring-1 ring-[#81b98c]/30";
-    }
-    if (isSelected && !isCorrect) {
-      return "border-red-300 bg-red-50 ring-1 ring-red-200/50";
-    }
-    return "border-[#e8e8e5] bg-[#fafaf8] opacity-50";
-  };
-
-  const getOptionIcon = (optIndex: number) => {
-    if (!lock) return null;
-
-    const isCorrect = optIndex === question.ans - 1;
-    const isSelected = optIndex === selectedAns;
-
-    if (isCorrect) {
-      return <CheckCircle2 className="w-4 h-4 text-[#52885e] shrink-0" />;
-    }
-    if (isSelected && !isCorrect) {
-      return <XCircle className="w-4 h-4 text-red-400 shrink-0" />;
-    }
-    return null;
-  };
-
-  const percentage = data.length > 0 ? Math.round((count / data.length) * 100) : 0;
-
-  if (saveState !== "idle") {
+  if (review) {
     return (
       <div className="py-4 space-y-6 text-center">
         {/* Celebration Header */}
@@ -110,9 +72,7 @@ const QuizCard = ({ data, userId, quizId }: Question) => {
             Quiz Completed!
           </h3>
           <p role="status" className="text-xs text-[#82838c] mt-1">
-              {saveState === "saving" && "Saving your score…"}
-              {saveState === "saved" && "Score saved"}
-              {saveState === "error" && "Couldn’t confirm your score was saved. Check your quiz history."}
+            {preview ? "Preview only • Score not saved" : "Score saved"}
           </p>
         </div>
 
@@ -125,8 +85,8 @@ const QuizCard = ({ data, userId, quizId }: Question) => {
                 percentage >= 80
                   ? "#81b98c"
                   : percentage >= 50
-                  ? "#c4a96a"
-                  : "#e87171"
+                    ? "#c4a96a"
+                    : "#e87171"
               } ${percentage * 3.6}deg, #eeeeec ${percentage * 3.6}deg)`,
               mask: "radial-gradient(farthest-side, transparent calc(100% - 6px), #fff calc(100% - 6px))",
               WebkitMask:
@@ -136,7 +96,9 @@ const QuizCard = ({ data, userId, quizId }: Question) => {
           <div className="text-center relative z-10">
             <p className="font-display text-3xl font-extrabold text-[#2f313c]">
               {count}
-              <span className="text-base text-[#8e909a] font-bold">/{data.length}</span>
+              <span className="text-base text-[#8e909a] font-bold">
+                /{data.length}
+              </span>
             </p>
             <p className="text-[10px] text-[#8e909a] font-medium mt-0.5">
               {percentage}% correct
@@ -150,8 +112,8 @@ const QuizCard = ({ data, userId, quizId }: Question) => {
             percentage >= 80
               ? "bg-[#edf3ee] text-[#52745a]"
               : percentage >= 50
-              ? "bg-[#f7f3eb] text-[#8b7d62]"
-              : "bg-red-50 text-red-600"
+                ? "bg-[#f7f3eb] text-[#8b7d62]"
+                : "bg-red-50 text-red-600"
           }`}
         >
           {percentage >= 80 ? (
@@ -169,6 +131,35 @@ const QuizCard = ({ data, userId, quizId }: Question) => {
           )}
         </div>
 
+        {alert}
+        {state.remaining > 0 && (
+          <button
+            type="button"
+            className={button}
+            disabled={busy}
+            onClick={() => request(null, true)}
+          >
+            Retake ({state.remaining} left)
+          </button>
+        )}
+        {review.explanations.some(Boolean) && (
+          <details className="text-left text-sm">
+            <summary>Answer explanations</summary>
+            {review.explanations.map(
+              (v, i) =>
+                v && (
+                  <div key={i} className="mt-3">
+                    <strong>
+                      {i + 1}. {data[i].question}
+                    </strong>
+                    <p>
+                      {data[i].options[review.keys[i]]} — {v}
+                    </p>
+                  </div>
+                ),
+            )}
+          </details>
+        )}
         {missed.length > 0 && (
           <details className="rounded-2xl border border-[#e8e8e5] bg-[#faf9fc] p-4 text-left text-sm">
             <summary className="cursor-pointer font-semibold text-[#353640]">
@@ -176,12 +167,18 @@ const QuizCard = ({ data, userId, quizId }: Question) => {
             </summary>
             <ul className="mt-3 space-y-4 break-words">
               {missed.map((i) => {
-                const { question, options, ans } = data[i];
+                const { question, options } = data[i];
                 return (
                   <li key={i}>
-                    <p className="font-semibold">{i + 1}. {question}</p>
-                    <p className="mt-1 text-[#666874]">Your answer: {options[answers[i]]}</p>
-                    <p className="text-[#386443]">Correct answer: {options[ans - 1]}</p>
+                    <p className="font-semibold">
+                      {i + 1}. {question}
+                    </p>
+                    <p className="mt-1 text-[#666874]">
+                      Your answer: {options[answers[i]] ?? "Unanswered"}
+                    </p>
+                    <p className="text-[#386443]">
+                      Correct answer: {options[review.keys[i]]}
+                    </p>
                   </li>
                 );
               })}
@@ -194,6 +191,13 @@ const QuizCard = ({ data, userId, quizId }: Question) => {
 
   return (
     <div className="space-y-5">
+      {alert}
+      {seconds !== null && (
+        <p role="timer" className="text-sm">
+          Time left: {Math.floor(seconds / 60)}:
+          {String(seconds % 60).padStart(2, "0")}
+        </p>
+      )}
       {/* Progress Header */}
       <div className="flex items-center justify-between">
         <span className="text-[11px] font-semibold text-[#8e909a]">
@@ -227,20 +231,16 @@ const QuizCard = ({ data, userId, quizId }: Question) => {
             <button
               key={optIndex}
               type="button"
-              disabled={lock}
+              disabled={busy || seconds === 0}
               onClick={() => handleClick(optIndex)}
               className={`w-full flex items-center gap-3 p-3.5 rounded-xl border text-left transition-all duration-200 ${getOptionStyle(
-                optIndex
-              )} ${lock ? "cursor-default" : ""}`}
+                optIndex,
+              )} ${busy ? "cursor-default" : ""}`}
             >
               {/* Letter badge */}
               <span
                 className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 transition ${
-                  lock && optIndex === question.ans - 1
-                    ? "bg-[#81b98c] text-white"
-                    : lock && optIndex === selectedAns
-                    ? "bg-red-400 text-white"
-                    : selectedAns === optIndex && !lock
+                  selectedAns === optIndex
                     ? "bg-[#8279a9] text-white"
                     : "bg-[#eeeeec] text-[#8e909a]"
                 }`}
@@ -252,9 +252,6 @@ const QuizCard = ({ data, userId, quizId }: Question) => {
               <span className="flex-1 text-xs sm:text-sm font-medium text-[#3a3c48]">
                 {option}
               </span>
-
-              {/* Feedback icon */}
-              {getOptionIcon(optIndex)}
             </button>
           );
         })}
@@ -263,20 +260,28 @@ const QuizCard = ({ data, userId, quizId }: Question) => {
       {/* Navigation */}
       <div className="pt-3 flex items-center justify-between">
         <span className="text-[11px] text-[#8e909a]">
-          {count} correct so far
+          {answers.length} submitted
         </span>
 
         <button
           type="button"
-          onClick={handleNext}
-          disabled={!lock}
+          onClick={() => request(selectedAns)}
+          disabled={busy || (!lock && seconds !== 0)}
           className={`h-10 px-5 rounded-xl text-xs font-semibold inline-flex items-center gap-2 transition shadow-xs ${
             lock
               ? "bg-[#30323c] hover:bg-[#41434e] text-white"
               : "bg-[#eeeeec] text-[#a6a7b0] cursor-not-allowed"
           }`}
         >
-          <span>{index === data.length - 1 ? "Finish" : "Next"}</span>
+          <span>
+            {busy
+              ? "Saving…"
+              : seconds === 0
+                ? "Submit"
+                : index === data.length - 1
+                  ? "Finish"
+                  : "Next"}
+          </span>
           <ChevronRight className="w-3.5 h-3.5" />
         </button>
       </div>

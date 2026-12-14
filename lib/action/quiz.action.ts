@@ -1,130 +1,79 @@
 "use server";
+import mongoose from "mongoose";
+import Quiz from "@/lib/models/quiz.model";
+import User from "@/lib/models/user.model";
+import { account, ownedQuiz, objectId } from "../access";
+import { quizSchema } from "../quiz";
+import connect from "../db";
 
-import connectToDatabase from "@/lib/db";
-import QuizModel from "@/lib/models/quiz.model";
-import User from "../models/user.model";
-
-interface type {
-  id?: string;
-  title: string;
-  desc: string;
-  category: string;
-  userId: string;
-  questions: {
-    question: string;
-    options: string[];
-    ans: string;
-  }[];
-  total: number;
-  visibility: string;
+export async function createQuiz(input: unknown) {
+  const userId = await account();
+  const data = quizSchema.parse(input);
+  await mongoose.connection.transaction(async (session) => {
+    const [quiz] = await Quiz.create(
+      [{ ...data, userId, total: data.questions.length }],
+      { session },
+    );
+    const result = await User.updateOne(
+      { _id: userId },
+      { $push: { quiz: quiz._id } },
+      { session },
+    );
+    if (!result.matchedCount) throw new Error("Missing author");
+  });
+  return "ok";
 }
-
-export const createQuiz = async ({
-  title,
-  desc,
-  category,
-  userId,
-  questions,
-  total,
-  visibility,
-}: type) => {
-  await connectToDatabase();
-  try {
-    const res = await QuizModel.create({
-      title,
-      desc,
-      category,
-      userId,
-      questions,
-      total,
-      visibility,
-    });
-
-    if (res) {
-      await User.findByIdAndUpdate(userId, {
-        $push: { quiz: res._id },
-      });
-      return "ok";
-    }
-  } catch (error) {
-    console.error("Error: ", error);
-    return;
-  }
-};
-
-export const updateQuiz = async ({
-  id,
-  title,
-  desc,
-  category,
-  userId,
-  questions,
-  total,
-  visibility,
-}: type) => {
-  await connectToDatabase();
-  try {
-    const res = await QuizModel.findByIdAndUpdate(id, {
-      title,
-      desc,
-      category,
-      questions,
-      total,
-      visibility,
-    });
-
-    if (res) {
-      return "ok";
-    }
-  } catch (error) {
-    console.error("Error: ", error);
-    return;
-  }
-};
-
-export const fetchQuiz = async ({ id }: { id: string }) => {
-  await connectToDatabase();
-
-  const res = await QuizModel.findById(id)
-    .populate({
-      path: "userId",
-      model: User,
-    })
-    .populate({
-      path: "takens.userId",
-      model: User,
-      select: "name username",
-    })
-    .exec();
-
-  if (!res) {
-    return null;
-  }
-
-  return JSON.parse(JSON.stringify(res.toObject()));
-};
-
-export const fetchUserQuizzes = async ({ userId }: { userId: string }) => {
-  await connectToDatabase();
-  try {
-    const quizzes = await QuizModel.find({ userId })
-      .sort({ createdAt: -1 })
-      .lean();
-    return JSON.parse(JSON.stringify(quizzes));
-  } catch (error) {
-    console.error("Error fetching user quizzes:", error);
-    return [];
-  }
-};
-
-export const TopQuiz = async () => {
-  await connectToDatabase();
-  const res = await QuizModel.find()
-    .sort({ takens: -1 })
-    .limit(10)
-    .populate({
-      path: "userId",
-      model: User,
-    });
-  return JSON.parse(JSON.stringify(res));
-};
+export async function updateQuiz(input: {
+  id: string;
+  [key: string]: unknown;
+}) {
+  const data = quizSchema.parse(input);
+  const result = await Quiz.updateOne(
+    await ownedQuiz(input.id),
+    { $set: { ...data, total: data.questions.length }, $inc: { revision: 1 } },
+    { runValidators: true },
+  );
+  return result.matchedCount ? "ok" : null;
+}
+export async function duplicateQuiz(id: string) {
+  const original = await Quiz.findOne(await ownedQuiz(id));
+  if (!original) return null;
+  return createQuiz({
+    ...original.toObject(),
+    title: ("Copy of " + original.title).slice(0, 150),
+    visibility: "private",
+    opens: null,
+    closes: null,
+  });
+}
+export async function fetchQuiz({ id }: { id: string }) {
+  if (!objectId.safeParse(id).success) return null;
+  const quiz = await Quiz.findOne(await ownedQuiz(id))
+    .populate("userId", "username name", User)
+    .populate("takens.userId", "username name", User);
+  return quiz ? JSON.parse(JSON.stringify(quiz)) : null;
+}
+export async function publicQuiz(id: string) {
+  await connect();
+  const quiz = await Quiz.findOne({
+    _id: objectId.parse(id),
+    visibility: "public",
+  })
+    .select(
+      "title desc category visibility total minutes opens closes maxAttempts",
+    )
+    .populate("userId", "username name", User);
+  return quiz ? JSON.parse(JSON.stringify(quiz)) : null;
+}
+export async function TopQuiz() {
+  await connect();
+  return JSON.parse(
+    JSON.stringify(
+      await Quiz.find({ visibility: "public" })
+        .select("title desc category visibility total attempts ratio userId")
+        .sort({ attempts: -1 })
+        .limit(10)
+        .populate("userId", "username", User),
+    ),
+  );
+}
