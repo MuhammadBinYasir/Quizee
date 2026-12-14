@@ -90,7 +90,7 @@ const page = async ({ params }: { params: Promise<{ username: string; id: string
             {/* ===== Main Content ===== */}
             <div className="flex-1 flex items-center justify-center p-4 sm:p-8 relative">
                 {/* Decorative blurs */}
-                <div className="absolute top-10 left-1/2 -translate-x-1/2 w-[500px] h-[300px] rounded-full bg-[#ded9eb]/30 blur-3xl pointer-events-none" />
+                <div className="absolute top-10 left-1/2 -translate-x-1/2 w-full max-w-[500px] h-[300px] rounded-full bg-[#ded9eb]/30 blur-3xl pointer-events-none" />
                 <div className="absolute bottom-10 right-10 w-64 h-64 rounded-full bg-[#e1ebef]/40 blur-3xl pointer-events-none" />
 
                 <div className="relative w-[520px] max-w-full">

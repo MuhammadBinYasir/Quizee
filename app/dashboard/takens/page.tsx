@@ -62,7 +62,7 @@ const page = async ({
     >
       <div className="bg-white border border-[#e3e3e0] rounded-2xl p-6 shadow-xs">
         <DataTable columns={columns} data={data} />
-        <nav className="mt-3 flex gap-4 text-sm">
+        <nav className="mt-4 flex justify-center gap-4 text-xs font-medium text-[#616271] [&_a]:rounded-lg [&_a]:border [&_a]:px-4 [&_a]:py-2.5">
           {current > 1 && <Link href={`?page=${current - 1}`}>Previous</Link>}
           {batch.count > current * 20 && (
             <Link href={`?page=${current + 1}`}>Next</Link>

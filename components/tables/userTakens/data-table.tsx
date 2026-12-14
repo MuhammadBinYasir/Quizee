@@ -41,14 +41,14 @@ export function DataTable<TData, TValue>({
     })
 
     return (
-        <div className="rounded-md border bg-white">
+        <div className="rounded-xl overflow-hidden border border-[#e4e1eb] bg-white text-[#353640]">
             <Table>
-                <TableHeader>
+                <TableHeader className="bg-[#f7f6fb]">
                     {table.getHeaderGroups().map((headerGroup) => (
                         <TableRow key={headerGroup.id}>
                             {headerGroup.headers.map((header) => {
                                 return (
-                                    <TableHead key={header.id}>
+                                    <TableHead className="px-2 sm:px-4 text-xs text-[#615b74]" key={header.id}>
                                         {header.isPlaceholder
                                             ? null
                                             : flexRender(
@@ -69,7 +69,7 @@ export function DataTable<TData, TValue>({
                                 data-state={row.getIsSelected() && "selected"}
                             >
                                 {row.getVisibleCells().map((cell) => (
-                                    <TableCell key={cell.id}>
+                                    <TableCell className="px-2 sm:px-4 py-3 text-xs sm:text-sm" key={cell.id}>
                                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
                                     </TableCell>
                                 ))}

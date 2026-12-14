@@ -3,7 +3,16 @@
 import React from "react";
 import { useAttempt } from "./useAttempt";
 import type { QuestionData } from "@/lib/quiz";
-import { ChevronRight, Trophy, Sparkles, PartyPopper } from "lucide-react";
+import {
+  Check,
+  Clock3,
+  ChevronDown,
+  Lightbulb,
+  ChevronRight,
+  Trophy,
+  Sparkles,
+  PartyPopper,
+} from "lucide-react";
 
 const QuizCard = ({
   quizId,
@@ -22,9 +31,12 @@ const QuizCard = ({
     request,
   } = useAttempt(quizId, preview);
   const button =
-    "rounded-lg bg-[#30323c] text-white px-4 py-2 text-sm disabled:opacity-50";
+    "w-full flex items-center justify-center gap-2 rounded-xl bg-[#30323c] hover:bg-[#41434e] text-white px-4 py-3.5 text-sm font-semibold disabled:opacity-50";
   const alert = error && (
-    <p role="alert" className="text-sm text-red-700">
+    <p
+      role="alert"
+      className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-700"
+    >
       {error}
     </p>
   );
@@ -39,6 +51,7 @@ const QuizCard = ({
           onClick={() => request(null, true)}
         >
           {busy ? "Starting…" : "Start or resume quiz"}
+          <ChevronRight size={17} />
         </button>
       </div>
     );
@@ -143,17 +156,30 @@ const QuizCard = ({
           </button>
         )}
         {review.explanations.some(Boolean) && (
-          <details className="text-left text-sm">
-            <summary>Answer explanations</summary>
+          <details className="group rounded-2xl border border-[#e4e1eb] bg-[#faf9fc] p-4 text-left text-sm">
+            <summary className="cursor-pointer flex items-center gap-2 font-semibold text-[#353640]">
+              <Lightbulb size={17} className="text-[#8279a9]" />
+              Answer explanations
+              <ChevronDown
+                size={16}
+                className="ml-auto group-open:rotate-180"
+              />
+            </summary>
             {review.explanations.map(
               (v, i) =>
                 v && (
-                  <div key={i} className="mt-3">
+                  <div
+                    key={i}
+                    className="mt-3 border-t border-[#e4e1eb] pt-3 break-words"
+                  >
                     <strong>
                       {i + 1}. {data[i].question}
                     </strong>
-                    <p>
-                      {data[i].options[review.keys[i]]} — {v}
+                    <p className="mt-2 text-[#666874] leading-6">
+                      <span className="font-semibold text-[#386443]">
+                        {data[i].options[review.keys[i]]}
+                      </span>{" "}
+                      — {v}
                     </p>
                   </div>
                 ),
@@ -161,9 +187,13 @@ const QuizCard = ({
           </details>
         )}
         {missed.length > 0 && (
-          <details className="rounded-2xl border border-[#e8e8e5] bg-[#faf9fc] p-4 text-left text-sm">
-            <summary className="cursor-pointer font-semibold text-[#353640]">
+          <details className="group rounded-2xl border border-[#e4e1eb] bg-[#faf9fc] p-4 text-left text-sm">
+            <summary className="cursor-pointer flex items-center gap-2 font-semibold text-[#353640]">
               Review missed questions ({missed.length})
+              <ChevronDown
+                size={16}
+                className="ml-auto group-open:rotate-180"
+              />
             </summary>
             <ul className="mt-3 space-y-4 break-words">
               {missed.map((i) => {
@@ -192,22 +222,26 @@ const QuizCard = ({
   return (
     <div className="space-y-5">
       {alert}
-      {seconds !== null && (
-        <p role="timer" className="text-sm">
-          Time left: {Math.floor(seconds / 60)}:
-          {String(seconds % 60).padStart(2, "0")}
-        </p>
-      )}
-      {/* Progress Header */}
-      <div className="flex items-center justify-between">
-        <span className="text-[11px] font-semibold text-[#8e909a]">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs font-semibold text-[#616271]">
           Question {index + 1} of {data.length}
         </span>
-        <span className="text-[11px] font-semibold text-[#8279a9]">
-          {Math.round(progress)}% answered
-        </span>
+        {seconds !== null ? (
+          <span
+            role="timer"
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold text-xs tabular-nums ${seconds <= 30 ? "bg-red-50 text-red-700" : "bg-[#f0eef6] text-[#625785]"}`}
+          >
+            <Clock3 size={15} />
+            <span className="sr-only">Time left</span>
+            {String(Math.floor(seconds / 60)).padStart(2, "0")}:
+            {String(seconds % 60).padStart(2, "0")}
+          </span>
+        ) : (
+          <span className="text-xs text-[#665c90]">
+            {Math.round(progress)}% answered
+          </span>
+        )}
       </div>
-
       {/* Progress Bar */}
       <div className="w-full h-1.5 bg-[#eeeeec] rounded-full overflow-hidden">
         <div
@@ -231,6 +265,7 @@ const QuizCard = ({
             <button
               key={optIndex}
               type="button"
+              aria-pressed={selectedAns === optIndex}
               disabled={busy || seconds === 0}
               onClick={() => handleClick(optIndex)}
               className={`w-full flex items-center gap-3 p-3.5 rounded-xl border text-left transition-all duration-200 ${getOptionStyle(
@@ -249,9 +284,12 @@ const QuizCard = ({
               </span>
 
               {/* Option text */}
-              <span className="flex-1 text-xs sm:text-sm font-medium text-[#3a3c48]">
+              <span className="min-w-0 break-words text-left flex-1 text-sm font-medium text-[#3a3c48]">
                 {option}
               </span>
+              {selectedAns === optIndex && (
+                <Check size={17} className="shrink-0 text-[#665c90]" />
+              )}
             </button>
           );
         })}
